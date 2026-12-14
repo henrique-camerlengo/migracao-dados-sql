@@ -1,0 +1,10 @@
+# Nunca versionar dados reais ou credenciais
+*.bak
+*.dump
+*.backup
+*.fdb
+*.mdb
+*.accdb
+.env
+dados_reais/
+*.log

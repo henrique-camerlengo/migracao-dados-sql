@@ -1,0 +1,78 @@
+# Migração de dados com SQL (PostgreSQL)
+
+Projeto de portfólio que mostra como transformar uma tabela de clientes de um sistema legado, cheia de sujeira, em um formato padronizado de destino, usando apenas SQL.
+
+> **Todos os dados deste repositório são fictícios.** Nenhum dado real de cliente foi usado. A "sujeira" do CSV foi criada de propósito para reproduzir problemas comuns em migrações reais.
+
+## Problema
+
+Bases legadas costumam chegar com documentos mascarados de forma quebrada, datas em formatos misturados, CEPs inválidos, nomes vazios, registros duplicados e campos obrigatórios que não existem na origem. Antes de carregar no sistema novo, tudo isso precisa ser tratado e validado.
+
+## Solução
+
+Um `SELECT` de de-para (origem → layout de destino) que limpa e padroniza os campos, remove duplicados e preenche os campos obrigatórios que faltam, deixando o resultado pronto para exportar e carregar.
+
+## Tratamentos aplicados
+
+| Campo | Problema na origem | Tratamento |
+|---|---|---|
+| `nome` | Vazio quando é pessoa jurídica | `COALESCE(NULLIF(TRIM(razao_social),''), NULLIF(TRIM(nome),''))` |
+| `cpf_cnpj` | Máscara sem dígitos (`   .   .   -  `) | Vira `NULL` se não houver nenhum dígito |
+| `tipo` | Vazio | Padrão `'F'` (pessoa física) |
+| `data_nasc` | Formatos misturados (`1985-03-12`, `15-08-1992`, vazio) | Converte só se casar com `dd/mm/aaaa` (regex + `TO_DATE`), senão `NULL` |
+| `sexo` | Minúsculo, vazio ou inválido | Aceita só `M`/`F`, em maiúsculo |
+| `cep` | Sem hífen, curto, com letras | Aceito só no formato `99999-999`, senão `NULL` |
+| `bairro` | Travessão (`–`) causa erro de encoding UTF8 → LATIN1 | `REPLACE` por hífen simples |
+| duplicados | Mesmo cliente repetido | `ROW_NUMBER()` particionado pelos dígitos do documento |
+| `codcli` | Não existe no destino | Gerado com `ROW_NUMBER()` |
+| `status` | Campo obrigatório que não existe na origem | Fixo em `1` (ativo) |
+
+## Stack
+
+PostgreSQL, DBeaver (ou psql).
+
+## Estrutura
+
+```
+migracao-dados-sql/
+├── README.md
+├── .gitignore
+├── dados_exemplo/
+│   └── clientes_origem.csv   # 20 registros fictícios e propositalmente sujos
+├── sql/
+│   ├── 00_setup.sql          # cria a tabela de origem e explica a carga
+│   └── 01_clientes.sql       # SELECT de de-para com todos os tratamentos
+└── docs/                     # prints do resultado (sem dados reais)
+```
+
+## Como rodar
+
+1. Crie um banco local (ex.: `migracao_demo`).
+2. Execute `sql/00_setup.sql` para criar a tabela `clientes_origem`.
+3. Carregue o CSV:
+   - **psql:** `\copy clientes_origem FROM 'dados_exemplo/clientes_origem.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', ENCODING 'UTF8')`
+   - **DBeaver:** botão direito na tabela → *Importar dados* → CSV (delimitador `;`, cabeçalho ligado, UTF-8).
+4. Execute `sql/01_clientes.sql` e compare o resultado com o CSV de origem.
+
+Resultado esperado: 19 linhas (o cliente duplicado `MARIA SILVA` é removido).
+
+## Exemplo antes e depois
+
+| Origem | Destino |
+|---|---|
+| `nome` vazio, `razao_social = PADARIA PÃO QUENTE LTDA` | `nome = PADARIA PÃO QUENTE LTDA` |
+| `cpf_cnpj = "   .   .   -  "` | `cpf_cnpj = NULL` |
+| `data_nasc = 1985-03-12` | `data_nasc = NULL` (formato fora do padrão) |
+| `cep = 10000000` | `cep = NULL` (sem hífen) |
+| `bairro = Centro – Sul` | `bairro = Centro - Sul` |
+
+## Aprendizados
+
+> Edite esta seção com suas palavras. Sugestões: por que validar a contagem de registros antes e depois da migração, como lidar com campos obrigatórios inexistentes na origem e o que você faria diferente numa próxima migração.
+
+## Próximos passos
+
+- [ ] `02_telefones.sql`: separar `tel1`, `tel2`, `fax` e `celular` em linhas de telefone
+- [ ] `03_produtos.sql`: limpeza de códigos de produto e deduplicação
+- [ ] Validar datas inexistentes no calendário (ex.: 31/02)
+- [ ] Queries de conferência (contagem origem × destino)
