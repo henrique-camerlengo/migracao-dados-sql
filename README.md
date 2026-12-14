@@ -58,6 +58,14 @@ Resultado esperado: 19 linhas (o cliente duplicado `MARIA SILVA` é removido).
 
 ## Exemplo antes e depois
 
+**Antes (origem, 20 registros):**
+
+![Dados de origem no DBeaver](docs/antes.png)
+
+**Depois (destino, 19 registros):**
+
+![Resultado da migração no DBeaver](docs/resultado.png)
+
 | Origem | Destino |
 |---|---|
 | `nome` vazio, `razao_social = PADARIA PÃO QUENTE LTDA` | `nome = PADARIA PÃO QUENTE LTDA` |
