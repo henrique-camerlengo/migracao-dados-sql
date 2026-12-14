@@ -76,7 +76,8 @@ Resultado esperado: 19 linhas (o cliente duplicado `MARIA SILVA` é removido).
 
 ## Aprendizados
 
-> Edite esta seção com suas palavras. Sugestões: por que validar a contagem de registros antes e depois da migração, como lidar com campos obrigatórios inexistentes na origem e o que você faria diferente numa próxima migração.
+Durante essa tarefa tive como aprendizado a organização dos dados e transformação para o formato padrão e visualização padrão do que é esperado pelo meu sistema legado.
+Onde os campos obrigatórios não estão com informações faltantes tendo sido preenchidas com algum valor para que não houvesse quebra de informações durante processo de migração.
 
 ## Próximos passos
 
