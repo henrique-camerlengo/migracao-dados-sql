@@ -27,6 +27,19 @@ Um `SELECT` de de-para (origem → layout de destino) que limpa e padroniza os c
 | `codcli` | Não existe no destino | Gerado com `ROW_NUMBER()` |
 | `status` | Campo obrigatório que não existe na origem | Fixo em `1` (ativo) |
 
+### Telefones
+
+| Origem | Destino |
+|---|---|
+| `(11) 3000-0003 ramal 22` | `1130000003`, com `observacao = ramal 22` |
+| `+55 11 99000-0002` e `5511990000019` | `11990000002` e `11990000019` (CELULAR) |
+| `1111111111`, `(11)`, `00`, `N/D` | descartados |
+| mesmo número em `tel1`, `tel2` e `fax` | uma linha só |
+| coluna `fax` | `tipo_telefone = FAX` |
+| telefones do cliente duplicado | aproveitados no cliente mantido |
+
+![Resultado do 02_telefones.sql no DBeaver](docs/telefone.png)
+
 ## Stack
 
 PostgreSQL, DBeaver (ou psql).
@@ -38,10 +51,11 @@ migracao-dados-sql/
 ├── README.md
 ├── .gitignore
 ├── dados_exemplo/
-│   └── clientes_origem.csv   # 20 registros fictícios e propositalmente sujos
+│   └── │clientes_origem.csv   # 20 registros fictícios e propositalmente sujos
 ├── sql/
 │   ├── 00_setup.sql          # cria a tabela de origem e explica a carga
-│   └── 01_clientes.sql       # SELECT de de-para com todos os tratamentos
+│   ├── 01_clientes.sql       # SELECT de de-para com todos os tratamentos
+│   └── 02_telefones.sql      # telefones: uma linha por número, limpos e sem repetição
 └── docs/                     # prints do resultado (sem dados reais)
 ```
 
@@ -53,8 +67,10 @@ migracao-dados-sql/
    - **psql:** `\copy clientes_origem FROM 'dados_exemplo/clientes_origem.csv' WITH (FORMAT csv, HEADER true, DELIMITER ';', ENCODING 'UTF8')`
    - **DBeaver:** botão direito na tabela → *Importar dados* → CSV (delimitador `;`, cabeçalho ligado, UTF-8).
 4. Execute `sql/01_clientes.sql` e compare o resultado com o CSV de origem.
+5. Execute `sql/02_telefones.sql` e confira o resultado.
 
 Resultado esperado: 19 linhas (o cliente duplicado `MARIA SILVA` é removido).
+Resultado esperado do `02_telefones.sql`: 29 linhas (15 clientes com telefone válido).
 
 ## Exemplo antes e depois
 
