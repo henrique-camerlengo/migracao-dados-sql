@@ -81,7 +81,7 @@ Onde os campos obrigatórios não estão com informações faltantes tendo sido 
 
 ## Próximos passos
 
-- [ ] `02_telefones.sql`: separar `tel1`, `tel2`, `fax` e `celular` em linhas de telefone
+- [x] `02_telefones.sql`: separar `tel1`, `tel2`, `fax` e `celular` em linhas de telefone
 - [ ] `03_produtos.sql`: limpeza de códigos de produto e deduplicação
 - [ ] Validar datas inexistentes no calendário (ex.: 31/02)
 - [ ] Queries de conferência (contagem origem × destino)
