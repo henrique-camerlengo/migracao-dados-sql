@@ -13,7 +13,11 @@ CREATE TABLE clientes_origem (
     cep           text,
     bairro        text,
     cidade        text,
-    uf            text
+    uf            text,
+    tel1          text,
+    tel2          text,
+    fax           text,
+    celular       text
 );
 
 -- Carga no psql (rode a partir da raiz do repositório):
