@@ -1,6 +1,6 @@
 # Migração de dados com SQL (PostgreSQL)
 
-Projeto de portfólio que mostra como transformar uma tabela de clientes de um sistema legado, cheia de sujeira, em um formato padronizado de destino, usando apenas SQL.
+Projeto de portfólio que mostra como transformar dados de um sistema legado, cheios de sujeira, em um formato padronizado de destino, usando apenas SQL. Cobre três cargas: **clientes**, **telefones** e **produtos**.
 
 > **Todos os dados deste repositório são fictícios.** Nenhum dado real de cliente foi usado. A "sujeira" do CSV foi criada de propósito para reproduzir problemas comuns em migrações reais.
 
@@ -10,9 +10,15 @@ Bases legadas costumam chegar com documentos mascarados de forma quebrada, datas
 
 ## Solução
 
-Um `SELECT` de de-para (origem → layout de destino) que limpa e padroniza os campos, remove duplicados e preenche os campos obrigatórios que faltam, deixando o resultado pronto para exportar e carregar.
+Scripts SQL de de-para (origem → layout de destino) que limpam e padronizam os campos, removem duplicados e preenchem os campos obrigatórios que faltam, deixando o resultado pronto para exportar e carregar:
+
+- `01_clientes.sql`: cadastro de clientes
+- `02_telefones.sql`: uma linha por telefone, com o mesmo critério de duplicados do 01
+- `03_produtos.sql`: produtos, com limpeza de códigos e conferências antes da carga
 
 ## Tratamentos aplicados
+
+### Clientes
 
 | Campo | Problema na origem | Tratamento |
 |---|---|---|
@@ -52,7 +58,7 @@ Um `SELECT` de de-para (origem → layout de destino) que limpa e padroniza os c
 | situação `I`, `INATIVO`, `N` | `status = 0` |
 | código repetido depois da limpeza | fica o primeiro; as conferências listam conflitos |
 
-Resultado esperado do `03_produtos.sql`: 19 linhas (de 21 na origem).
+![Resultado do 03_produtos.sql no DBeaver](docs/produtos.png)
 
 ## Stack
 
@@ -87,10 +93,13 @@ migracao-dados-sql/
 5. Execute `sql/02_telefones.sql` e confira o resultado.
 6. Para os produtos, execute `sql/00_setup_produtos.sql`, importe `dados_exemplo/produtos_origem.csv` na tabela `produtos_origem` e rode `sql/03_produtos.sql` (no DBeaver, Alt + X abre uma aba para cada resultado).
 
-Resultado esperado: 19 linhas (o cliente duplicado `MARIA SILVA` é removido).
-Resultado esperado do `02_telefones.sql`: 29 linhas (15 clientes com telefone válido).
+Resultados esperados:
 
-## Exemplo antes e depois
+- `01_clientes.sql`: 19 linhas (o cliente duplicado `MARIA SILVA` é removido)
+- `02_telefones.sql`: 29 linhas (15 clientes com telefone válido)
+- `03_produtos.sql`: 19 linhas (de 21 na origem)
+
+## Exemplo antes e depois (clientes)
 
 **Antes (origem, 20 registros):**
 
@@ -110,8 +119,10 @@ Resultado esperado do `02_telefones.sql`: 29 linhas (15 clientes com telefone v�
 
 ## Aprendizados
 
-Durante essa tarefa tive como aprendizado a organização dos dados e transformação para o formato padrão e visualização padrão do que é esperado pelo meu sistema legado.
-Onde os campos obrigatórios não estão com informações faltantes tendo sido preenchidas com algum valor para que não houvesse quebra de informações durante processo de migração.
+- Organizar e padronizar os dados antes de migrar: cada campo tem um formato esperado no destino, e o que não segue o padrão vira `NULL` em vez de ir sujo para o sistema novo.
+- Quando o destino exige um campo que a origem não tem (como `status` e `contato`) ou até mesmo algum outro valor, defino um valor padrão e deixo isso documentado.
+- Limpar também pode criar problemas: ao trocar letras do final dos códigos de produto por `0`, dois produtos diferentes ficaram com o mesmo código. Por isso criei conferências (contagem origem × destino e códigos em conflito). Também podem ocorrer problemas semelhantes ao realizar a troca de um número do código por `0`, o que pode acarretar falta de dados.
+- Uma conversão sem proteção derruba a consulta inteira (por isso a regex antes do `TO_DATE`), e datas inexistentes como 31/02 ainda precisam de tratamento.
 
 ## Próximos passos
 
@@ -119,4 +130,5 @@ Onde os campos obrigatórios não estão com informações faltantes tendo sido 
 - [x] `03_produtos.sql`: limpeza de códigos de produto e deduplicação
 - [x] Queries de conferência (contagem origem × destino), incluídas no `03_produtos.sql`
 - [ ] Validar datas inexistentes no calendário (ex.: 31/02)
-
+- [ ] Validar o dígito verificador do código de barras (EAN-13)
+- [ ] Criar uma view única com a regra de duplicados, usada pelo 01 e pelo 02
