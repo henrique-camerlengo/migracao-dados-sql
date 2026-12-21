@@ -40,6 +40,20 @@ Um `SELECT` de de-para (origem → layout de destino) que limpa e padroniza os c
 
 ![Resultado do 02_telefones.sql no DBeaver](docs/telefone.png)
 
+### Produtos
+
+| Origem | Destino |
+|---|---|
+| `1003-D_` e `10010A` | `100300` e `100100` (hífen removido, letras do final viram 0) |
+| `1.250,00` e `R$ 9,90` | `1250.00` e `9.90` |
+| estoque `-3` ou `abc` | `0.00` |
+| `7.89E+12`, `0000000000000`, `SEM GTIN` | `codbarras = NULL` |
+| descrição vazia | `SEM DESCRICAO` |
+| situação `I`, `INATIVO`, `N` | `status = 0` |
+| código repetido depois da limpeza | fica o primeiro; as conferências listam conflitos |
+
+Resultado esperado do `03_produtos.sql`: 19 linhas (de 21 na origem).
+
 ## Stack
 
 PostgreSQL, DBeaver (ou psql).
@@ -51,11 +65,14 @@ migracao-dados-sql/
 ├── README.md
 ├── .gitignore
 ├── dados_exemplo/
-│   └── │clientes_origem.csv   # 20 registros fictícios e propositalmente sujos
+│   ├── clientes_origem.csv   # 20 registros fictícios e propositalmente sujos (inclui telefones)
+│   └── produtos_origem.csv   # 21 produtos fictícios e propositalmente sujos
 ├── sql/
-│   ├── 00_setup.sql          # cria a tabela de origem e explica a carga
+│   ├── 00_setup.sql          # cria a tabela de origem de clientes e explica a carga
+│   ├── 00_setup_produtos.sql # cria a tabela de origem de produtos
 │   ├── 01_clientes.sql       # SELECT de de-para com todos os tratamentos
-│   └── 02_telefones.sql      # telefones: uma linha por número, limpos e sem repetição
+│   ├── 02_telefones.sql      # telefones: uma linha por número, limpos e sem repetição
+│   └── 03_produtos.sql       # produtos: códigos, deduplicação e conferências
 └── docs/                     # prints do resultado (sem dados reais)
 ```
 
@@ -68,6 +85,7 @@ migracao-dados-sql/
    - **DBeaver:** botão direito na tabela → *Importar dados* → CSV (delimitador `;`, cabeçalho ligado, UTF-8).
 4. Execute `sql/01_clientes.sql` e compare o resultado com o CSV de origem.
 5. Execute `sql/02_telefones.sql` e confira o resultado.
+6. Para os produtos, execute `sql/00_setup_produtos.sql`, importe `dados_exemplo/produtos_origem.csv` na tabela `produtos_origem` e rode `sql/03_produtos.sql` (no DBeaver, Alt + X abre uma aba para cada resultado).
 
 Resultado esperado: 19 linhas (o cliente duplicado `MARIA SILVA` é removido).
 Resultado esperado do `02_telefones.sql`: 29 linhas (15 clientes com telefone válido).
@@ -98,6 +116,7 @@ Onde os campos obrigatórios não estão com informações faltantes tendo sido 
 ## Próximos passos
 
 - [x] `02_telefones.sql`: separar `tel1`, `tel2`, `fax` e `celular` em linhas de telefone
-- [ ] `03_produtos.sql`: limpeza de códigos de produto e deduplicação
+- [x] `03_produtos.sql`: limpeza de códigos de produto e deduplicação
+- [x] Queries de conferência (contagem origem × destino), incluídas no `03_produtos.sql`
 - [ ] Validar datas inexistentes no calendário (ex.: 31/02)
-- [ ] Queries de conferência (contagem origem × destino)
+
